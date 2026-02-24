@@ -1,0 +1,6 @@
+## Append samples of your project ##
+resources:
+- cisco_v1alpha1_ciscovlan.yaml
+- cisco_v1alpha1_vlanpolicy.yaml
+- cisco_v1alpha1_ciscorouterconfig.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples

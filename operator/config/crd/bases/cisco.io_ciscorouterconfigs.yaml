@@ -1,0 +1,161 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: ciscorouterconfigs.cisco.io
+spec:
+  group: cisco.io
+  names:
+    kind: CiscoRouterConfig
+    listKind: CiscoRouterConfigList
+    plural: ciscorouterconfigs
+    singular: ciscorouterconfig
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.router.host
+      name: Host
+      type: string
+    - jsonPath: .status.connected
+      name: Connected
+      type: boolean
+    - jsonPath: .status.message
+      name: Message
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          CiscoRouterConfig is the Schema for the ciscorouterconfigs API.
+          It is a singleton resource that configures the operator's connection to the Cisco router.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: CiscoRouterConfigSpec defines the desired state of CiscoRouterConfig.
+            properties:
+              reconciliation:
+                description: reconciliation holds reconciliation behavior settings.
+                properties:
+                  intervalMinutes:
+                    default: 5
+                    description: intervalMinutes is the periodic reconciliation interval
+                      in minutes.
+                    type: integer
+                  maxRetries:
+                    default: 3
+                    description: maxRetries is the maximum number of retries before
+                      marking as Error.
+                    type: integer
+                  retryBackoffSeconds:
+                    default: 30
+                    description: retryBackoffSeconds is the initial backoff duration
+                      for retries in seconds.
+                    type: integer
+                type: object
+              router:
+                description: router holds the connection details for the Cisco router.
+                properties:
+                  credentialsSecret:
+                    description: credentialsSecret references the Secret containing
+                      username and password.
+                    properties:
+                      name:
+                        description: name is the name of the Secret.
+                        type: string
+                      namespace:
+                        description: namespace is the namespace of the Secret.
+                        type: string
+                    required:
+                    - name
+                    - namespace
+                    type: object
+                  host:
+                    description: host is the IP address or hostname of the router.
+                    type: string
+                  nodeTrunkInterface:
+                    default: enp2s0
+                    description: |-
+                      nodeTrunkInterface is the trunk NIC name on cluster nodes (e.g., enp2s0).
+                      Used for VLAN sub-interface creation and NAD configuration.
+                    type: string
+                  port:
+                    default: 443
+                    description: port is the RESTCONF HTTPS port.
+                    type: integer
+                  trunkInterface:
+                    description: trunkInterface is the router's trunk interface name
+                      (e.g., GigabitEthernet0/0/0).
+                    type: string
+                required:
+                - credentialsSecret
+                - host
+                - trunkInterface
+                type: object
+              vlanDefaults:
+                description: vlanDefaults holds default values for VLAN creation.
+                properties:
+                  cidrPrefix:
+                    default: "172.16"
+                    description: cidrPrefix is the default CIDR prefix for auto-generated
+                      subnets.
+                    type: string
+                  dhcpLeaseHours:
+                    default: 12
+                    description: dhcpLeaseHours is the default DHCP lease duration
+                      in hours.
+                    type: integer
+                type: object
+            required:
+            - router
+            type: object
+          status:
+            description: CiscoRouterConfigStatus defines the observed state of CiscoRouterConfig.
+            properties:
+              connected:
+                description: connected indicates whether the operator can reach the
+                  router.
+                type: boolean
+              hostname:
+                description: hostname is the router's configured hostname.
+                type: string
+              lastConnected:
+                description: lastConnected is the last time the operator successfully
+                  connected to the router.
+                format: date-time
+                type: string
+              message:
+                description: message is a human-readable description of the connection
+                  status.
+                type: string
+              version:
+                description: version is the IOS-XE version running on the router.
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

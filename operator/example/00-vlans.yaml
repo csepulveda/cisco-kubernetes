@@ -1,0 +1,42 @@
+###############################################################################
+# 00-vlans.yaml — Three CiscoVLAN CRs for the demo
+#
+# VLAN 10 (app)     : hello-world Flask app
+# VLAN 20 (db)      : PostgreSQL database
+# VLAN 30 (blocked) : no-hello-world (should NOT reach VLAN 20)
+###############################################################################
+apiVersion: cisco.io/v1alpha1
+kind: CiscoVLAN
+metadata:
+  name: vlan-10
+spec:
+  vlanId: 10
+  cidr: "172.16.10.0/24"
+  gateway: "172.16.10.1"
+  dhcpRange:
+    start: "172.16.10.100"
+    end: "172.16.10.200"
+---
+apiVersion: cisco.io/v1alpha1
+kind: CiscoVLAN
+metadata:
+  name: vlan-20
+spec:
+  vlanId: 20
+  cidr: "172.16.20.0/24"
+  gateway: "172.16.20.1"
+  dhcpRange:
+    start: "172.16.20.100"
+    end: "172.16.20.200"
+---
+apiVersion: cisco.io/v1alpha1
+kind: CiscoVLAN
+metadata:
+  name: vlan-30
+spec:
+  vlanId: 30
+  cidr: "172.16.30.0/24"
+  gateway: "172.16.30.1"
+  dhcpRange:
+    start: "172.16.30.100"
+    end: "172.16.30.200"

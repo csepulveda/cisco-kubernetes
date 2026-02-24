@@ -1,0 +1,14 @@
+apiVersion: v2
+name: cisco-restconf-operator
+description: A Kubernetes operator that manages Cisco VLANs and inter-VLAN policies via RESTCONF
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - cisco
+  - vlan
+  - restconf
+  - operator
+  - networking
+maintainers:
+  - name: Cesar Sepulveda

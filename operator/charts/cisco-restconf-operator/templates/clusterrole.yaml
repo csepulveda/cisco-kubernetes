@@ -1,0 +1,62 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "cisco-restconf-operator.fullname" . }}-manager-role
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+rules:
+  # CiscoVLAN
+  - apiGroups: ["cisco.io"]
+    resources: ["ciscovlans"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["cisco.io"]
+    resources: ["ciscovlans/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["cisco.io"]
+    resources: ["ciscovlans/finalizers"]
+    verbs: ["update"]
+  # VLANPolicy
+  - apiGroups: ["cisco.io"]
+    resources: ["vlanpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["cisco.io"]
+    resources: ["vlanpolicies/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["cisco.io"]
+    resources: ["vlanpolicies/finalizers"]
+    verbs: ["update"]
+  # CiscoRouterConfig
+  - apiGroups: ["cisco.io"]
+    resources: ["ciscorouterconfigs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["cisco.io"]
+    resources: ["ciscorouterconfigs/status"]
+    verbs: ["get", "update", "patch"]
+  # Secrets (for router credentials)
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  # Pods (for VLAN annotation watching)
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Services and Endpoints (for VLAN service discovery)
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # ConfigMaps (for VLAN interface ConfigMap)
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Events
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # NetworkAttachmentDefinitions (Multus)
+  - apiGroups: ["k8s.cni.cncf.io"]
+    resources: ["network-attachment-definitions"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Leader election
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]

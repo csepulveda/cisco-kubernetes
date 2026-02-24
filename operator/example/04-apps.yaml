@@ -1,0 +1,125 @@
+###############################################################################
+# 04-apps.yaml — Demo applications
+#
+# 1. PostgreSQL (VLAN 20) — Database server with VLAN Service discovery
+# 2. hello-world (VLAN 10) — Flask app that connects to PostgreSQL (ALLOWED)
+# 3. no-hello-world (VLAN 30) — Same Flask app, but BLOCKED by ACL
+#
+# Note: Only cisco.io/vlan annotation is needed — the mutating webhook
+# automatically injects the k8s.v1.cni.cncf.io/networks annotation.
+#
+# DHCP: Pods get IPs from the router's DHCP server (range .100-.200).
+# Service: cisco.io/vlan-service creates a headless Service "postgres-vlan"
+#          pointing to the DHCP-assigned VLAN IP.
+###############################################################################
+
+# Create demo namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+# --- PostgreSQL (VLAN 20) ---------------------------------------------------
+apiVersion: v1
+kind: Pod
+metadata:
+  name: postgres
+  namespace: demo
+  labels:
+    app: postgres
+  annotations:
+    cisco.io/vlan: vlan-20
+    cisco.io/vlan-service: "true"
+spec:
+  containers:
+    - name: postgres
+      image: postgres:16
+      env:
+        - name: POSTGRES_PASSWORD
+          value: "postgres"
+        - name: POSTGRES_DB
+          value: "hellodb"
+      ports:
+        - containerPort: 5432
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+---
+# --- hello-world (VLAN 10) --------------------------------------------------
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-world
+  namespace: demo
+  labels:
+    app: hello-world
+  annotations:
+    cisco.io/vlan: vlan-10
+spec:
+  containers:
+    - name: hello-world
+      image: 192.168.100.254:5000/hello-world:v1
+      imagePullPolicy: Always
+      env:
+        - name: DB_HOST
+          value: "postgres-vlan.demo.svc.cluster.local"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD
+          value: "postgres"
+        - name: DB_NAME
+          value: "hellodb"
+      ports:
+        - containerPort: 8080
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
+---
+# --- no-hello-world (VLAN 30) — same app, should be BLOCKED ----------------
+# Uses the same hello-world image. The Flask app will try to connect to
+# PostgreSQL but the ACL blocks VLAN 30 → VLAN 20, so / returns
+# {"database": {"reachable": false}} and /db returns a 500 error.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-hello-world
+  namespace: demo
+  labels:
+    app: no-hello-world
+  annotations:
+    cisco.io/vlan: vlan-30
+spec:
+  containers:
+    - name: no-hello-world
+      image: 192.168.100.254:5000/hello-world:v1
+      imagePullPolicy: Always
+      env:
+        - name: DB_HOST
+          value: "postgres-vlan.demo.svc.cluster.local"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD
+          value: "postgres"
+        - name: DB_NAME
+          value: "hellodb"
+      ports:
+        - containerPort: 8080
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi

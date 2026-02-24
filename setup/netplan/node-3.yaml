@@ -1,0 +1,28 @@
+# /etc/netplan/00-installer-config.yaml - Node 3 (4 CPU / 16 GB)
+# Copiar a: /etc/netplan/00-installer-config.yaml
+# Aplicar con: sudo netplan apply
+#
+# Interfaces de este equipo:
+#   enp1s0f0 - Realtek 1Gbps (interna, onboard)  -> Management/Flannel
+#   enp2s0   - 2.5Gbps (externa, M.2)            -> Trunk/VLANs
+
+network:
+  version: 2
+  ethernets:
+    # NIC interna (Realtek 1G): Management / Flannel
+    enp1s0f0:
+      addresses:
+        - 192.168.200.13/24
+      routes:
+        - to: default
+          via: 192.168.200.1
+      nameservers:
+        addresses:
+          - 8.8.8.8
+          - 8.8.4.4
+
+    # NIC externa (2.5G M.2): Trunk para VLANs (sin IP, Multus/macvlan la usa)
+    enp2s0:
+      dhcp4: false
+      dhcp6: false
+      link-local: []

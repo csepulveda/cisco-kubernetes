@@ -1,0 +1,27 @@
+# /etc/netplan/00-installer-config.yaml - Node 1
+# Copiar a: /etc/netplan/00-installer-config.yaml
+# Aplicar con: sudo netplan apply
+#
+# IMPORTANTE: Verificar nombres de interfaz con "ip link show"
+# y ajustar enp1s0/enp2s0 si son diferentes en tu hardware.
+
+network:
+  version: 2
+  ethernets:
+    # NIC1: Management (VLAN 1, sin tag, conectada a puerto access del switch)
+    enp1s0:
+      addresses:
+        - 192.168.200.11/24
+      routes:
+        - to: default
+          via: 192.168.200.1
+      nameservers:
+        addresses:
+          - 8.8.8.8
+          - 8.8.4.4
+
+    # NIC2: Trunk para VLANs (sin IP, Multus/macvlan la usa)
+    enp2s0:
+      dhcp4: false
+      dhcp6: false
+      link-local: []

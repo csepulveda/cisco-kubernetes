@@ -1,0 +1,96 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - endpoints
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - cisco.io
+  resources:
+  - ciscorouterconfigs
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - cisco.io
+  resources:
+  - ciscorouterconfigs/status
+  - ciscovlans/status
+  - vlanpolicies/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - cisco.io
+  resources:
+  - ciscovlans
+  - vlanpolicies
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - cisco.io
+  resources:
+  - ciscovlans/finalizers
+  - vlanpolicies/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - k8s.cni.cncf.io
+  resources:
+  - network-attachment-definitions
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch

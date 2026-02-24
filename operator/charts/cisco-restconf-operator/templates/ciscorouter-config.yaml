@@ -1,0 +1,20 @@
+apiVersion: cisco.io/v1alpha1
+kind: CiscoRouterConfig
+metadata:
+  name: default
+spec:
+  router:
+    host: {{ .Values.router.host | quote }}
+    port: {{ .Values.router.port }}
+    credentialsSecret:
+      name: cisco-router-credentials
+      namespace: {{ include "cisco-restconf-operator.namespace" . }}
+    trunkInterface: {{ .Values.router.trunkInterface | quote }}
+    nodeTrunkInterface: {{ .Values.router.nodeTrunkInterface | default "enp2s0" | quote }}
+  reconciliation:
+    intervalMinutes: {{ .Values.reconciliation.intervalMinutes }}
+    retryBackoffSeconds: {{ .Values.reconciliation.retryBackoffSeconds }}
+    maxRetries: {{ .Values.reconciliation.maxRetries }}
+  vlanDefaults:
+    cidrPrefix: {{ .Values.vlanDefaults.cidrPrefix | quote }}
+    dhcpLeaseHours: {{ .Values.vlanDefaults.dhcpLeaseHours }}

@@ -1,0 +1,50 @@
+image:
+  repository: 192.168.100.254:5000/cisco-restconf-operator
+  tag: "v0.1.0"
+  pullPolicy: IfNotPresent
+
+cniPluginsImage:
+  repository: 192.168.100.254:5000/cni-plugins
+  tag: "v0.8.1"
+  pullPolicy: Always
+
+namespace: cisco-operator-system
+
+replicaCount: 1
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 128Mi
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
+# Router connection settings
+router:
+  host: "192.168.200.1"
+  port: 443
+  trunkInterface: "GigabitEthernet0/0/0"
+  nodeTrunkInterface: "enp2s0"
+  # Set via --set at install time
+  username: ""
+  password: ""
+
+# Reconciliation settings
+reconciliation:
+  intervalMinutes: 5
+  retryBackoffSeconds: 30
+  maxRetries: 3
+
+# VLAN defaults
+vlanDefaults:
+  cidrPrefix: "172.16"
+  dhcpLeaseHours: 12
+
+# Leader election for HA
+leaderElection:
+  enabled: true
+
+# Health and metrics
+healthProbePort: 8081
+metricsPort: 8443

@@ -1,0 +1,131 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: vlanpolicies.cisco.io
+spec:
+  group: cisco.io
+  names:
+    kind: VLANPolicy
+    listKind: VLANPolicyList
+    plural: vlanpolicies
+    shortNames:
+    - vpol
+    singular: vlanpolicy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.source
+      name: Source
+      type: string
+    - jsonPath: .spec.destination
+      name: Destination
+      type: string
+    - jsonPath: .status.state
+      name: State
+      type: string
+    - jsonPath: .status.aclEntries
+      name: ACL-Entries
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          VLANPolicy is the Schema for the vlanpolicies API.
+          It defines inter-VLAN access rules that are translated to ACLs on the router.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: VLANPolicySpec defines the desired state of VLANPolicy.
+            properties:
+              destination:
+                description: destination is the name of the destination CiscoVLAN
+                  (metadata.name).
+                type: string
+              rules:
+                description: rules is the list of access rules.
+                items:
+                  description: PolicyRule defines a single access rule in a VLANPolicy.
+                  properties:
+                    ports:
+                      description: ports is the list of allowed ports. Ignored if
+                        protocol is icmp.
+                      items:
+                        type: integer
+                      type: array
+                    protocol:
+                      description: protocol is the network protocol for this rule.
+                      enum:
+                      - tcp
+                      - udp
+                      - icmp
+                      type: string
+                  required:
+                  - protocol
+                  type: object
+                minItems: 1
+                type: array
+              source:
+                description: source is the name of the source CiscoVLAN (metadata.name).
+                type: string
+            required:
+            - destination
+            - rules
+            - source
+            type: object
+          status:
+            description: VLANPolicyStatus defines the observed state of VLANPolicy.
+            properties:
+              aclEntries:
+                description: aclEntries is the number of ACL entries generated on
+                  the router.
+                type: integer
+              lastReconciled:
+                description: lastReconciled is the last time the policy was reconciled.
+                format: date-time
+                type: string
+              message:
+                description: message is a human-readable description of the current
+                  state.
+                type: string
+              observedGeneration:
+                description: observedGeneration is the generation of the spec that
+                  was last reconciled.
+                format: int64
+                type: integer
+              state:
+                description: state is the current state of the policy on the router.
+                enum:
+                - Pending
+                - Applied
+                - Error
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

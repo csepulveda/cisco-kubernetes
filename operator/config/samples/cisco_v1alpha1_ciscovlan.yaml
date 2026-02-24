@@ -1,0 +1,9 @@
+apiVersion: cisco.io/v1alpha1
+kind: CiscoVLAN
+metadata:
+  labels:
+    app.kubernetes.io/name: cisco-restconf-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: ciscovlan-sample
+spec:
+  # TODO(user): Add fields here

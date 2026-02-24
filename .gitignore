@@ -1,0 +1,34 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Go
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+cover.out
+go.work
+
+# Docker
+Dockerfile.cross
+
+# Generated (rebuild with make)
+!vendor/**/zz_generated.*
+
+# Environment / secrets
+.env
+.env.*
+RRSS
+operator/rrss
+

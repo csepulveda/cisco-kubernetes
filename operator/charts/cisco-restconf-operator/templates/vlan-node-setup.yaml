@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cisco-vlan-interfaces
+  namespace: {{ include "cisco-restconf-operator.namespace" . }}
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+data:
+  vlans: ""
+  trunk: {{ .Values.router.nodeTrunkInterface | default "enp2s0" | quote }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "cisco-restconf-operator.fullname" . }}-vlan-setup
+  namespace: {{ include "cisco-restconf-operator.namespace" . }}
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+    app: vlan-setup
+spec:
+  selector:
+    matchLabels:
+      app: vlan-setup
+  template:
+    metadata:
+      labels:
+        app: vlan-setup
+    spec:
+      hostNetwork: true
+      tolerations:
+        - operator: Exists
+      volumes:
+        - name: config
+          configMap:
+            name: cisco-vlan-interfaces
+        - name: cni-bin
+          hostPath:
+            path: /opt/cni/bin
+            type: DirectoryOrCreate
+        - name: cni-run
+          hostPath:
+            path: /run/cni
+            type: DirectoryOrCreate
+        - name: netns
+          hostPath:
+            path: /var/run/netns
+            type: DirectoryOrCreate
+      initContainers:
+        - name: install-cni-plugins
+          image: {{ .Values.cniPluginsImage.repository }}:{{ .Values.cniPluginsImage.tag }}
+          imagePullPolicy: {{ .Values.cniPluginsImage.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              cp /opt/dhcp /host-cni-bin/dhcp
+              cp /opt/vlan-route /host-cni-bin/vlan-route
+              chmod 755 /host-cni-bin/dhcp /host-cni-bin/vlan-route
+              echo "Installed dhcp + vlan-route CNI plugins"
+          volumeMounts:
+            - name: cni-bin
+              mountPath: /host-cni-bin
+          securityContext:
+            privileged: true
+      containers:
+        - name: vlan-setup
+          image: alpine:3.20
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              apk add --no-cache iproute2 > /dev/null 2>&1
+              while true; do
+                TRUNK=$(cat /config/trunk)
+                VLANS=$(cat /config/vlans)
+                if [ -n "$VLANS" ]; then
+                  for VID in $(echo "$VLANS" | tr ',' ' '); do
+                    if ! ip link show "$TRUNK.$VID" > /dev/null 2>&1; then
+                      ip link add link "$TRUNK" name "$TRUNK.$VID" type vlan id "$VID"
+                      echo "Created $TRUNK.$VID"
+                    fi
+                    ip link set "$TRUNK.$VID" up
+                  done
+                fi
+                sleep 30
+              done
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+        - name: dhcp-daemon
+          image: alpine:3.20
+          command: ["/bin/sh", "-c"]
+          args: ["rm -f /run/cni/dhcp.sock && exec /host-cni-bin/dhcp daemon"]
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: cni-bin
+              mountPath: /host-cni-bin
+            - name: cni-run
+              mountPath: /run/cni
+            - name: netns
+              mountPath: /var/run/netns
+              mountPropagation: HostToContainer
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

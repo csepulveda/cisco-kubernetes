@@ -1,0 +1,59 @@
+{{- $ca := genCA "cisco-operator-ca" 3650 }}
+{{- $svcName := printf "%s-webhook" (include "cisco-restconf-operator.fullname" .) }}
+{{- $ns := include "cisco-restconf-operator.namespace" . }}
+{{- $cert := genSignedCert $svcName nil (list (printf "%s.%s.svc" $svcName $ns)) 3650 $ca }}
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "cisco-restconf-operator.fullname" . }}-webhook-tls
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svcName }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "cisco-restconf-operator.selectorLabels" . | nindent 4 }}
+  ports:
+    - port: 443
+      targetPort: 9443
+      protocol: TCP
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: {{ include "cisco-restconf-operator.fullname" . }}-pod-vlan
+  labels:
+    {{- include "cisco-restconf-operator.labels" . | nindent 4 }}
+webhooks:
+  - name: pod-vlan.cisco.io
+    clientConfig:
+      service:
+        name: {{ $svcName }}
+        namespace: {{ $ns }}
+        path: /mutate-pods
+      caBundle: {{ $ca.Cert | b64enc }}
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Ignore
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["kube-system", "kube-public", "kube-node-lease"]

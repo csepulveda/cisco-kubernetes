@@ -1,0 +1,19 @@
+###############################################################################
+# 01-policy.yaml — VLANPolicy: allow VLAN 10 -> VLAN 20 on TCP 5432
+#
+# This generates:
+#   VLAN10_ACL: permit tcp 172.16.10.0/24 -> 172.16.20.0/24 eq 5432
+#   VLAN20_ACL: permit tcp established (return traffic)
+#
+# VLAN 30 has NO policy -> its base ACL denies traffic to VLANs 10 and 20.
+###############################################################################
+apiVersion: cisco.io/v1alpha1
+kind: VLANPolicy
+metadata:
+  name: app-to-db
+spec:
+  source: vlan-10
+  destination: vlan-20
+  rules:
+    - protocol: tcp
+      ports: [5432]
